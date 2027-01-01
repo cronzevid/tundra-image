@@ -1,0 +1,32 @@
+name: image
+
+# A tag is a Tundra release without the "v": pushing tag 0.3.1 builds release v0.3.1 into
+# ghcr.io/<owner>/tundra-image:0.3.1.
+on:
+  push:
+    tags: ["*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          build-args: TUNDRA_VERSION=${{ github.ref_name }}
+          # links the package to this repository
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          tags: ghcr.io/${{ github.repository }}:${{ github.ref_name }}
